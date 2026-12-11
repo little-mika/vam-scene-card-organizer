@@ -1,0 +1,481 @@
+<!DOCTYPE html><html lang="zh-CN" data-kks-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VaM 场景卡整理器 · 画廊版</title>
+<style>
+:root{
+ --bg:#f7f6f2;--bg1:rgba(30,28,24,.04);--bg2:rgba(30,28,24,.07);--bg3:rgba(30,28,24,.11);
+ --line:rgba(30,28,24,.13);--line2:rgba(30,28,24,.28);
+ --txt:#1d1b18;--txt2:#55514a;--txt3:#8a857c;--fg:#1d1b18;--muted:#6e6960;
+ --accent:#8a5a3b;--accent-d:#5d3a24;--brand:#2f4f6f;--brand2:#b8b3a8;
+ --ok:#3f7d5a;--warn:#9a6a2f;--bad:#b4483f;--radius:2px;
+ --panel:#ffffff;--panelh:#faf9f6;
+ --fs-title:Georgia,'Times New Roman','Songti SC',SimSun,serif;
+ --fs-mono:'Cascadia Mono',Consolas,'Courier New',monospace;
+ --fs-ui:'Segoe UI','Microsoft YaHei',sans-serif;
+ --sh:0 1px 3px rgba(30,28,24,.08);
+}
+html[data-kks-theme='dark']{
+ --bg:#141821;--bg1:rgba(232,238,248,.06);--bg2:rgba(232,238,248,.10);--bg3:rgba(232,238,248,.15);
+ --line:rgba(232,238,248,.14);--line2:rgba(232,238,248,.28);
+ --txt:#e8eef8;--txt2:#b6c0d0;--txt3:#8b96a8;--fg:#e8eef8;--muted:#9aa6b8;
+ --accent:#7fa8d8;--accent-d:#a8c6ea;--brand:#3c628f;--brand2:#2a4260;
+ --ok:#57a97a;--warn:#d8a24a;--bad:#ef8084;--radius:2px;
+ --panel:#1a1f2b;--panelh:#212837;
+ --sh:0 1px 3px rgba(0,0,0,.4);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:linear-gradient(180deg,#fbfaf7,#f4f2ec);background-attachment:fixed;color:var(--txt);font-family:var(--fs-ui);font-size:13.5px;overflow:hidden}
+html[data-kks-theme='dark'] body{background:linear-gradient(180deg,#11151e,#0d1017)}
+.mono{font-family:var(--fs-mono);font-size:12px}
+.hide{display:none!important}
+.app{display:flex;flex-direction:column;height:100vh}
+.titlebar{height:60px;flex:0 0 60px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;background:var(--panel);border-bottom:1px solid var(--line);z-index:6}
+.tb-left{display:flex;align-items:center;gap:13px}
+.logo{width:38px;height:38px;border-radius:2px;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;font-family:var(--fs-title);font-weight:700;font-size:12px;letter-spacing:.5px}
+.tb-title{font-family:var(--fs-title);font-size:16px;font-weight:700;color:var(--txt)}
+.tb-sub{font-family:var(--fs-mono);font-size:11px;color:var(--txt3);margin-top:2px}
+.tb-right{display:flex;gap:9px;align-items:center}
+.pill{padding:6px 13px;border-radius:20px;font-family:var(--fs-mono);font-size:11.5px;background:var(--panel);border:1px solid var(--line);color:var(--txt2);max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.main{flex:1;display:flex;min-height:0}
+.sidebar{width:212px;flex:0 0 212px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.roots{display:flex;flex-direction:column;gap:5px;padding:11px 9px 8px;border-bottom:1px solid var(--line)}
+.rootbtn{width:100%;text-align:left;padding:8px 11px;border-radius:2px;cursor:pointer;background:var(--bg1);border:1px solid var(--line);color:var(--txt2);font-family:var(--fs-title);font-size:12.5px;font-weight:700;letter-spacing:.2px}
+.rootbtn:hover{color:var(--accent-d);border-color:var(--line2)}
+.rootbtn.active{background:var(--bg2);color:var(--accent-d);border-color:var(--accent)}
+.side-head{height:40px;display:flex;align-items:center;padding:0 14px;font-family:var(--fs-title);font-size:12px;font-weight:700;letter-spacing:1.4px;color:var(--txt2);border-bottom:1px solid var(--line)}
+.tree{flex:1;overflow-y:auto;padding:10px 12px;font-size:12px;color:var(--txt2);line-height:1.9}
+.tree b{color:var(--accent-d)}
+.side-foot{padding:11px 14px;border-top:1px solid var(--line);font-size:11px;color:var(--txt3);font-family:var(--fs-mono);line-height:1.7}
+.content{flex:1;position:relative;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.toolbar{min-height:48px;flex:0 0 auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+.toolbar input{flex:1;min-width:220px;background:var(--bg1);border:1px solid var(--line);color:var(--txt);padding:8px 11px;border-radius:2px;font-size:13px;font-family:var(--fs-ui);outline:none}
+.toolbar input:focus{border-color:var(--accent)}
+.inp{background:var(--bg1);border:1px solid var(--line);border-radius:2px;padding:7px 10px;color:var(--txt);font-size:12.5px;font-family:var(--fs-mono);outline:none}
+.inp:focus{border-color:var(--accent)}
+.btn{background:var(--panel);border:1px solid var(--line);color:var(--txt);padding:7px 14px;border-radius:2px;font-size:12.5px;cursor:pointer;font-family:inherit}
+.btn:hover:not(:disabled){border-color:var(--line2);color:var(--accent-d);background:var(--panelh)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--brand);color:#fff;border-color:var(--brand)}
+button{background:var(--brand);color:#fff;border:1px solid var(--brand);padding:8px 14px;border-radius:2px;cursor:pointer;font-size:12.5px}
+button:hover{filter:brightness(1.08)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.btnq{background:var(--warn);color:#fff;border-color:var(--warn)}
+.btnp{background:var(--bad);color:#fff;border-color:var(--bad)}
+.stat{display:flex;gap:14px;padding:12px 16px 0;flex-wrap:wrap}
+.stat div{background:var(--panel);border:1px solid var(--line);border-radius:2px;padding:8px 16px}
+.stat b{color:var(--accent-d);font-size:18px;font-family:var(--fs-mono)}
+.stat span{color:var(--txt3);font-size:12px;margin-left:6px}
+.content>div{flex:1;min-height:0}#s0{display:flex;flex-direction:column;min-height:0}.grid-wrap{flex:1;min-height:0;overflow-y:auto;padding:16px 18px}
+.grid{--card-scale:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(184px*var(--card-scale)),1fr));gap:calc(16px*var(--card-scale));padding:4px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:2px;overflow:hidden;cursor:pointer;transition:transform .15s,box-shadow .15s,border-color .15s}
+.card:hover{transform:translateY(-2px);box-shadow:var(--sh);border-color:var(--line2)}
+.card.sel{border-color:var(--brand);box-shadow:0 0 0 2px rgba(47,79,111,.4)}
+.card.hl{border-color:var(--warn);box-shadow:0 0 0 2px rgba(154,106,47,.4)}
+.card img{width:100%;height:112px;object-fit:cover;background:var(--bg1);display:block;border:7px solid var(--panel)}
+.card .noimg{height:112px;display:flex;align-items:center;justify-content:center;color:var(--txt3);font-size:12px;background:var(--bg1);border:7px solid var(--panel)}
+.card .body{padding:9px 11px 12px;background:var(--panel)}
+.card .nm{font-family:var(--fs-title);font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .meta{color:var(--txt3);font-size:11px;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--fs-mono)}
+.pager{display:flex;gap:8px;align-items:center;justify-content:center;padding:12px;color:var(--txt3);font-size:12px;flex-wrap:wrap}
+.detail{width:330px;flex:0 0 330px;min-width:250px;max-width:600px;background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.det-empty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--txt3);font-size:12.5px;text-align:center;padding:0 28px}
+.det-empty .de-icon{font-size:40px;font-family:var(--fs-title)}
+.det-body{flex:1;overflow-y:auto;padding:0 0 24px}
+.det-file{padding:12px 16px 4px;font-family:var(--fs-mono);font-size:11.5px;color:var(--txt3);word-break:break-all;line-height:1.5}
+.det-ttl{padding:0 16px 12px;font-family:var(--fs-title);font-size:17px;font-weight:700;color:var(--txt)}
+.person{margin:10px 14px;border:1px solid var(--line);border-radius:2px;padding:12px;background:var(--bg1)}
+.person b{font-family:var(--fs-title);color:var(--txt)}
+.tag{display:inline-block;background:var(--bg2);color:var(--accent-d);font-size:11px;padding:2px 8px;border-radius:2px;margin:3px 4px 0 0;font-family:var(--fs-mono)}
+.pkgline{font-size:12px;color:var(--txt2);margin-top:9px;line-height:1.8;word-break:break-all}
+.pkg{cursor:pointer;color:var(--accent-d);text-decoration:underline dotted}
+.pkg:hover{color:var(--warn)}
+.refbar{margin:12px 14px;background:var(--bg1);border:1px solid var(--line);border-radius:2px;padding:10px 12px;font-size:12px;display:none;line-height:1.8}
+.refbar b{color:var(--warn)}
+.refbar .hit{display:inline-block;background:var(--bg2);border-radius:2px;padding:2px 8px;margin:3px 5px 0 0;font-size:12px;cursor:pointer;color:var(--accent-d)}
+.note{color:var(--txt2);font-size:12px;line-height:1.75;margin:10px 0;background:var(--bg1);padding:10px 12px;border-radius:2px}
+.warn{background:rgba(154,106,47,.12);border:1px solid rgba(154,106,47,.35);color:var(--warn);padding:10px 12px;border-radius:2px;font-size:12px;line-height:1.75;margin:8px 0}
+.danger-box{background:rgba(180,72,63,.12);border:1px solid rgba(180,72,63,.35);color:var(--bad);padding:10px 12px;border-radius:2px;font-size:12px;line-height:1.75;margin:8px 0}
+.ok-box{background:rgba(63,125,90,.12);border:1px solid rgba(63,125,90,.35);color:var(--ok);padding:10px 12px;border-radius:2px;font-size:12px;margin:8px 0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:2px;padding:16px;margin-bottom:16px;overflow-y:auto}
+.panel h2{font-family:var(--fs-title);font-size:16px;margin-bottom:10px;color:var(--txt);border-bottom:1px solid var(--line);padding-bottom:8px}
+.big{font-size:15px;color:var(--accent-d);margin:8px 0;font-family:var(--fs-title)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0;color:var(--txt2);font-size:12px}
+.row input{background:var(--bg1);border:1px solid var(--line);color:var(--txt);padding:7px 10px;border-radius:2px;flex:1;min-width:160px;font-family:var(--fs-mono);outline:none}
+select{background:var(--bg1);border:1px solid var(--line);color:var(--txt);padding:7px;border-radius:2px;font-family:var(--fs-mono)}
+textarea{width:100%;min-height:100px;background:var(--bg1);border:1px solid var(--line);color:var(--txt);border-radius:2px;padding:10px;font-size:12px;font-family:var(--fs-mono)}
+.tagx{display:inline-block;background:var(--bg2);border-radius:2px;padding:3px 8px;margin:3px;font-size:12px;cursor:pointer;color:var(--accent-d)}
+.tagx:hover{background:var(--bad);color:#fff}
+table{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);word-break:break-all}
+th{color:var(--txt3);font-weight:700;position:sticky;top:0;background:var(--panel);font-family:var(--fs-title)}
+tr.q td{opacity:.55}
+.tblwrap{max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:2px}
+#themeSwitch{position:fixed;right:12px;bottom:14px;z-index:100;display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);color:var(--txt);padding:6px 10px;border-radius:4px;box-shadow:var(--sh);font-size:12px}
+#themeToggle{border:1px solid var(--line);border-radius:2px;background:var(--bg1);color:var(--txt);padding:4px 10px;cursor:pointer;font-family:inherit;font-size:12px}
+#cardScale{width:96px;accent-color:var(--accent)}
+.ops{margin:12px 14px;border-top:1px solid var(--line);padding-top:10px}
+.ops h4{font-family:var(--fs-title);font-size:13px;color:var(--txt);margin:6px 0}
+.ops .btn{margin:3px 4px 3px 0;padding:5px 10px;font-size:11.5px}
+.ops input{width:100%;box-sizing:border-box;background:var(--bg1);border:1px solid var(--line);color:var(--txt);padding:6px 9px;border-radius:2px;font-family:var(--fs-mono);font-size:12px;outline:none;margin:4px 0}
+.person.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset;cursor:pointer}
+.optip{font-size:11px;color:var(--txt3);line-height:1.6;margin:4px 0}
+.prevwrap{display:flex;flex-wrap:wrap;gap:10px}.prevfig{margin:0;width:150px}.prevfig img{width:150px;height:150px;object-fit:cover;background:var(--bg2);border:1px solid var(--line);border-radius:2px}.prevfig figcaption{font-size:11px;color:var(--txt3);margin-top:4px;line-height:1.4;word-break:break-all}
+::-webkit-scrollbar{width:10px}::-webkit-scrollbar-thumb{background:var(--line2);border-radius:6px;border:2px solid transparent;background-clip:padding-box}
+.agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:12px 0}
+.acard{border:1px solid var(--line);background:var(--panel);cursor:pointer;padding:6px;border-radius:2px}
+.acard:hover{border-color:var(--accent)}
+.acard img{width:100%;height:120px;object-fit:cover;display:block;background:var(--bg)}
+.anoimg{width:100%;height:120px;display:flex;align-items:center;justify-content:center;color:var(--txt3);font-size:12px}
+.aname{font-size:12px;margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ameta{font-size:10px;color:var(--txt3)}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:#1d1b18;color:#f7f6f2;padding:10px 22px;border-radius:3px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:70vw;box-shadow:0 6px 24px rgba(0,0,0,.35)}#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}#toast.warn{background:#9a6a2f}#toast.ok{background:#3f7d5a}
+.modes{display:flex;gap:6px;padding:10px 14px 0;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--line)}
+.modes select{font:inherit;font-size:12px;padding:4px 6px;border:1px solid var(--line);background:var(--panel);color:var(--txt);border-radius:2px}
+.mopt{font:inherit;font-size:12px;padding:5px 12px;border:1px solid var(--line);background:var(--panel);color:var(--txt2);border-radius:2px;cursor:pointer}
+.mopt.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.srbox{margin:10px 0;padding:10px;border:1px solid var(--line);background:var(--bg1);border-radius:2px}
+.srlist{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;max-height:300px;overflow:auto}
+.sritem{width:96px;cursor:pointer;font-size:10px;color:var(--txt2)}
+.sritem img{width:96px;height:96px;object-fit:cover;display:block;background:var(--bg);border:1px solid var(--line)}
+.sritem span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srname{display:block;color:var(--brand);cursor:pointer;text-decoration:underline;font-size:11px;margin-top:2px}.srname:hover{color:var(--accent)}.srthumb{cursor:pointer}
+.cbadge{position:absolute;top:4px;left:4px;z-index:3;width:18px;height:18px;background:var(--panel);border:1px solid var(--line2);border-radius:2px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.cbadge input{margin:0;cursor:pointer}
+.card.picked{outline:2px solid var(--accent)}
+.edrow{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);background:var(--bg1);padding:10px;margin:6px 0;border-radius:2px;font-size:12px}
+.edcol{flex:1;min-width:0}.edcol .nm{font-weight:700;word-break:break-all}.edcol .sub{color:var(--txt3);font-size:10px;margin-top:2px}
+.edarw{align-self:center;color:var(--accent-d);font-size:16px;padding-top:14px}
+.edbadge{display:inline-block;font-size:10px;padding:1px 7px;border-radius:8px;background:var(--bg3);margin-left:6px}
+.edbadge.dis{background:#8a4a3b;color:#fff}
+.padet{position:fixed;left:0;top:0;right:0;bottom:0;z-index:80;background:rgba(0,0,0,.55);display:none;padding:28px 16px;overflow:auto}
+.padet-inner{max-width:980px;margin:0 auto;background:var(--panel);border:1px solid var(--line2);border-radius:4px;padding:18px 20px;box-shadow:0 12px 48px rgba(0,0,0,.5)}
+.padet-x{float:right;background:var(--bg2);border:1px solid var(--line2);color:var(--txt);border-radius:3px;padding:4px 10px;cursor:pointer;font-size:13px}
+.opstep{margin:6px 0;padding:9px 10px;border:1px solid var(--line);border-radius:2px;background:var(--bg1)}
+.opmain{display:flex;gap:5px;flex-wrap:wrap;margin:7px 0}
+.opmain .btn{flex:1;min-width:120px;padding:9px 6px;font-size:12px;font-weight:700;text-align:center}
+.opmore-btn{width:100%;text-align:left;background:var(--bg2);color:var(--txt2);border:1px dashed var(--line2);padding:7px 10px;cursor:pointer;font:inherit;font-size:12px;margin-top:6px}
+.opmore-body{display:none;padding-top:6px}
+.opmore-body.open{display:block}
+</style></head><body>
+<div class="app">
+<header class="titlebar">
+ <div class="tb-left"><div class="logo">VaM</div><div><div class="tb-title">场景卡整理器 <span class="mono" style="font-size:10px;color:var(--txt3)">v6 · 多索引版</span></div><div class="tb-sub" id="tbsub">varManager.db · 本地离线</div></div></div>
+ <div class="tb-right"><div class="pill" id="hstat">读取统计…</div><div class="pill" id="portPill"></div><script>document.getElementById('portPill').textContent='端口 '+location.port;</script></div>
+</header>
+<div class="main">
+ <aside class="sidebar">
+  <div class="roots">
+   <div class="side-head">浏览</div>
+   <button id="t0" class="rootbtn active" onclick="tab(0)">▦ 卡片墙·多索引</button>
+   <div class="side-head">治理与清理</div>
+   <button id="t1" class="rootbtn" onclick="tab(1)">◧ 内容治理总览</button>
+   <button id="t2" class="rootbtn" onclick="tab(2)">◎ 缺失扫描·白名单</button>
+   <button id="t3" class="rootbtn" onclick="tab(3)">⊘ 卸载级联预览</button>
+   <button id="t4" class="rootbtn" onclick="tab(4)">☆ 隐藏/收藏计划</button>
+   <button id="t5" class="rootbtn" onclick="tab(5)">⬚ 筛选·隔离区</button>
+   <button id="t6" class="rootbtn" onclick="tab(6)">◍ 清理确认·预览</button>
+   <button id="t7" class="rootbtn" onclick="tab(7)">♫ 音频管理·试听</button>
+   <button id="t8" class="rootbtn" onclick="tab(8)">📦 Edited 台</button>
+  </div>
+  <div class="side-head">视图说明</div>
+  <div class="tree">
+   <b>场景卡墙</b>：全部场景卡（本机 3874 张），点卡看角色与依赖，点包名反查引用它的场景。<br><br>
+   <b>内容治理</b>：区分「直接安装」与「被依赖带入」4422 个。<br><br>
+   <b>缺失扫描</b>：白名单跳过全局通用件，只提示不下载。<br><br>
+   <b>筛选·隔离区</b>：借鉴「真孤儿 / 从未被引用 / 在用」分类——先筛候选，移入隔离区（可撤销），二次确认 DELETE 才彻底删。
+  </div>
+  <div class="side-foot">数据源：varManager.db<br>隔离区用工具目录下相对路径<br>整目录搬到游戏同盘即可同盘秒删</div>
+ </aside>
+ <section class="content">
+  <div id="s0">
+   <div class="stat" id="stat"></div>
+   <div class="modes" id="modeBar"><button class="mopt active" data-m="scenes" onclick="setBrowseMode('scenes')">▦ 场景卡</button><button class="mopt" data-m="assets" onclick="setBrowseMode('assets')">◈ 全部资产</button><button class="mopt" data-m="looks" onclick="setBrowseMode('looks')">☻ 角色外观</button><button class="mopt" data-m="creator" onclick="setBrowseMode('creator')">✎ 按作者</button><select id="assetCatSel" onchange="onAssetCat(this.value)"></select><select id="creatorSel" class="hide" onchange="onCreator(this.value)"></select></div>
+   <div class="toolbar"><input id="q" placeholder="搜索包名 / 场景路径（如 JXM、AjaX、Allwyn）" onkeydown="if(event.key==='Enter')modeEnter()"><button onclick="modeEnter()">搜索</button><button onclick="clearHl()">✕ 清除高亮</button><button class="btn" onclick="selAllPage()">☑ 全选本页</button><button class="btn primary" onclick="addSelToEdited()">📦 加入 Edited 台 <span id=selN></span></button><span id="cnt" class="mono" style="color:var(--txt3)"></span></div>
+   <div class="grid-wrap"><div class="grid" id="grid"></div><div class="agrid" id="agrid" style="display:none"></div></div>
+   <div class="pager"><button id="prev" onclick="go(-1)">上一页</button><span id="pg"></span><button id="next" onclick="go(1)">下一页</button></div>
+   <div class="padet" id="adetWrap" style="display:none"><div class="padet-inner"><button class="padet-x" onclick="closeAsset()">✕ 关闭详情</button><div id="adet"></div></div></div>
+  </div>
+  <div id="s1" class="hide" style="overflow:auto;padding:16px"><div class="panel"><h2>直接安装 vs 被依赖带入</h2><div id="clsl"></div>
+<div class="note">「直接安装」= 你自己装的包（出现在场景/包索引）。「被依赖带入」= 从没自己装过、只因别人引用而存在（4422 个）。此页只读展示，不动任何文件。</div>
+</div></div>
+  <div id="s2" class="hide" style="overflow:auto;padding:16px">
+<div class="panel"><h2>智能缺失扫描</h2>
+<div class="row"><button onclick="loadMissing()">重新扫描</button><span id="msgt"></span></div>
+<div class="warn">⚠️ 红色「缺失」不等于真缺！作者常故意不打包全局通用件（Pose_Tools / MacGruber.Life 等），这些已在白名单里自动跳过。唯一判断标准：场景加载报错 / 破面 / 贴图丢。别见缺失就补，会版本冲突搞崩场景，这里绝不自动下载。</div>
+<div id="miss"></div>
+</div>
+<div class="panel"><h2>依赖白名单（误报忽略列表）</h2>
+<div class="row"><input id="wadd" placeholder="输入要忽略的依赖包名"><button onclick="addWl()">加入白名单</button></div>
+<div id="wllist"></div>
+<div class="note">白名单里的依赖在扫描中标灰跳过。保存写入 whitelist.json，随时可改。</div>
+</div>
+</div>
+  <div id="s3" class="hide" style="overflow:auto;padding:16px"><div class="panel"><h2>卸载级联预览（只预演，不删）</h2>
+<div class="row"><input id="upkg" placeholder="输入要卸载的包名，如 JXM.jxm0008.1"><button onclick="previewUninstall()">预演影响</button></div>
+<div id="ures"></div>
+<div class="warn">这里只算「谁依赖它」，不会真的删任何东西。要真删请用最后一页「筛选·隔离区」。</div>
+</div></div>
+  <div id="s4" class="hide" style="overflow:auto;padding:16px"><div class="panel"><h2>隐藏 / 收藏 sidecar 计划</h2>
+<div class="note">VaM 用 <b>.var.hide</b> / <b>.var.fav</b> sidecar 控制内容在列表里隐藏/收藏，不改包本体。这里生成计划预览保存在 D 盘 hide_fav_plan，要真生效需你确认后拷到 E 盘对应目录。</div>
+<div class="row"><input id="hpkg" placeholder="包名，如 JXM.jxm0008.1"><input id="hfile" placeholder="sidecar 文件名，如 JXM.jxm0008.1.var.fav"><select id="hkind"><option value="fav">收藏 fav</option><option value="hide">隐藏 hide</option></select><button onclick="addHide()">加入计划</button></div>
+<div id="hlist"></div><div class="row"><button onclick="saveHide()">生成计划文件</button><span id="hmsg"></span></div>
+<textarea id="hjson" placeholder="计划 JSON 预览"></textarea>
+</div></div>
+  <div id="s5" class="hide" style="overflow:auto;padding:16px">
+<div class="panel"><h2>① 筛选资产</h2>
+<div class="row"><input id="fq" placeholder="包名/作者关键字"><select id="fcat">
+<option value="all">全部</option><option value="indirect">仅被依赖带入</option><option value="direct">仅直接安装</option>
+<option value="noscene">无场景引用（清理候选）</option><option value="zero">零反向依赖</option>
+</select><button onclick="loadFilter()">筛选</button><span id="fcnt"></span></div>
+<div class="note">先筛出候选，勾选后点「移入隔离区」。size 单位 MB。移入隔离区＝可撤销，包本体从 VaM 目录移到工具的 quarantine 目录。</div>
+<div class="tblwrap"><table><thead><tr><th>选</th><th>包名</th><th>作者</th><th>类型</th><th>场景引用</th><th>被依赖</th><th>大小MB</th></tr></thead><tbody id="ftbody"></tbody></table></div>
+<div class="row"><button class="btnq" onclick="moveToQuar()">移入选中的包到隔离区</button></div>
+</div>
+<div class="panel"><h2>② 隔离区（可撤销）</h2>
+<div class="row"><button onclick="loadQuar()">刷新隔离区</button><span id="qcnt"></span></div>
+<div class="tblwrap"><table><thead><tr><th>选</th><th>包名</th><th>大小MB</th><th>移入时间</th><th>来源</th></tr></thead><tbody id="qtbody"></tbody></table></div>
+<div class="row">
+<button onclick="restoreSel()">↩ 还原选中（放回 VaM 目录）</button>
+<button class="btnp" onclick="purgeSel()">✖ 彻底删除选中</button>
+</div>
+<div class="danger-box">彻底删除不可恢复！必须二次确认输入 DELETE 才会执行。建议只对确认无用的包操作。</div>
+<div id="qmsg"></div>
+</div>
+</div>
+  <div id="s6" class="hide" style="overflow:auto;padding:16px">
+<div class="panel"><h2>清理确认 · 先看资产与预览再决定删不删</h2>
+<div class="row"><input id="cpkg" placeholder="要确认的包名，如 JXM.jxm0008.1"><button onclick="loadConfirmFrom()">载入确认页</button><button onclick="loadConfirm()">刷新</button><span id="cmsg" class="mono" style="color:var(--txt3)"></span></div>
+<div class="note">这个页把包内 8 类资产（场景/服装/发型/变形/姿势/外观/皮肤/资产）的预览图一次摊开，同时算出「被多少包引用 / 含多少场景卡」。看清楚确认无用，再移入隔离区（可撤销，不是永久删）。</div>
+<div id="cmeta"></div><div id="cscene"></div><div id="ccats"></div>
+<div class="row"><label><input type="checkbox" id="cfAck"> 我确认这些资产不再需要</label><button class="btnq" onclick="confirmQuar()">确认无用 → 移入隔离区</button><span id="cqmsg" class="mono" style="color:var(--ok)"></span></div>
+</div></div>
+<div id="s7old" class="hide" style="display:none">
+<div class="panel"><h2>◈ 全资产浏览 · 角色卡墙</h2>
+<div class="row"><button id="amAll" class="rootbtn active" onclick="setAssetMode('all')">全部资产</button><button id="amLook" class="rootbtn" onclick="setAssetMode('looks')">角色外观 (looks)</button><select id="assetCat" onchange="assetCat=this.value;assetPage=1;loadAssets()"></select><input id="assetQ" placeholder="搜索包名"><button onclick="assetQ=document.getElementById('assetQ').value.trim();assetPage=1;loadAssets()">搜索</button><span id="acnt" class="mono"></span></div>
+<div class="note">8 类资产按包浏览：每包一张代表图，点开看全部预览图与包信息。角色卡墙 = looks 类（外观预设），看清某个外观长什么样再决定换不换；换角色用场景详情里的「换默认角色 / 换外观」按钮。</div>
+<div class="agrid" id="agridOld"></div>
+<div class="pager"><button id="aprev" onclick="assetGo(-1)">上一页</button><span id="apg"></span><button id="anext" onclick="assetGo(1)">下一页</button></div>
+</div>
+<!-- adetWrap moved into #s0 (was hidden inside #s7) -->
+</div>
+<div id="s7" class="hide" style="padding:16px;overflow:auto">
+<div class="panel"><h2>♫ 本地音频管理 · 按大小排序</h2>
+<div class="note">扫描所有 .var 包内音频(Custom/Sounds 等),按文件大小降序。点「▶ 试听」用系统默认播放器打开,听完你自己决定删不删 —— 本工具绝不自动删除任何文件。</div>
+<div class="row"><button class="btn" onclick="loadAudios(1)">重新扫描</button><input id="audioQ" placeholder="筛选包名/文件名" onkeydown="if(event.key==='Enter')loadAudios(1)"><button onclick="loadAudios(1)">筛选</button><span id="audioStat" class="mono" style="color:var(--txt3)"></span></div>
+<div id="audioList"></div>
+<div class="pager"><button onclick="audioGo(-1)">上一页</button><span id="audioPg"></span><button onclick="audioGo(1)">下一页</button></div>
+</div></div>
+ <div id="s8" class="hide" style="padding:16px;overflow:auto">
+  <div class="panel"><h2>📦 Edited 台 · 操作车间</h2>
+   <div class="note" id="edStat">台账加载中…（原包↔产物成对显示；剔除=记账不动文件，可恢复）</div>
+   <div class="row"><button class="btn" onclick="loadEdited()">刷新</button><label style="font-size:11px"><input type=checkbox id=edShowAll onchange="loadEdited()"> 显示已剔除</label></div>
+   <div id="edList"></div>
+  </div>
+ </div>
+ </section>
+ <aside class="detail" id="detailPane">
+  <div class="det-empty" id="detEmpty"><div class="de-icon">▤</div><div>点一张场景卡看预览</div><div style="font-size:11px;opacity:.8">角色(Person) · 依赖包 · 点包名反查场景</div></div>
+  <div id="detail" class="det-body" style="display:none"></div>
+ </aside>
+</div>
+</div>
+<div id="themeSwitch"><button id="themeToggle">☾ 暗色</button><span style="width:1px;height:16px;background:var(--line)"></span><label>卡片 <input type="range" id="cardScale" min="70" max="140" step="5" value="100"><span id="cardScaleVal">100%</span></label></div>
+<script>
+var cards=[],cur=null,curIdx=0,page=1,size=60,total=0,kw='',timer=null,wl=[],hidePlan=[],fitems=[],qitems=[],_seq=0;
+window._picked={};
+function pickKey(c){return c.var+'|'+c.path}
+function updateSelN(){var n=Object.keys(window._picked).length;var e=document.getElementById('selN');if(e)e.textContent=n?('('+n+')'):''}
+function togglePick(key,el){if(window._picked[key])delete window._picked[key];else window._picked[key]=1;if(el){var cb=el.querySelector('input');if(cb)cb.checked=!!window._picked[key];var card=el.closest('.card');if(card)card.classList.toggle('picked',!!window._picked[key])}updateSelN()}
+function selAllPage(){var all=cards.length>0&&cards.every(function(c){return window._picked[pickKey(c)]});cards.forEach(function(c){var k=pickKey(c);if(all)delete window._picked[k];else window._picked[k]=1});render();updateSelN()}
+function addSelToEdited(){var keys=Object.keys(window._picked);if(!keys.length){toast('先勾选场景卡（卡片左上角方框）','warn');return}var done=0,fail=0;keys.forEach(function(k){var parts=k.split('|');fetch('/api/edited/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({var:parts[0],path:parts[1]})}).then(function(r){return r.json()}).then(function(d){if(d.ok)done++;else fail++}).catch(function(){fail++}).finally(function(){if(done+fail===keys.length){window._picked={};updateSelN();toast('已加入 Edited 台：'+done+(fail?('，失败'+fail):''),'ok');tab(8)}})})}
+function loadEdited(){var inc=document.getElementById('edShowAll');var u='/api/edited/list'+((inc&&inc.checked)?'?all=1':'');document.getElementById('edList').innerHTML='<div class=note>读取台账…</div>';fetch(u).then(function(r){return r.json()}).then(function(d){if(!d.ok){document.getElementById('edList').innerHTML='<div class=note>读取失败: '+esc(d.error||'')+'</div>';return}renderEdited(d)})}
+function fmtMB(n){return n?(Math.round(n/1048576*10)/10)+' MB':''}
+function edScenePath(sv){var rows=(window._edItems||[]).filter(function(x){return x.src_var===sv});for(var i=0;i<rows.length;i++){if(rows[i].scene_path)return rows[i].scene_path}return ''}
+function renderEdited(d){window._edItems=d.items||[];var its=d.items||[];var bySrc={};its.forEach(function(x){var g=x.src_var;if(!bySrc[g])bySrc[g]=[];bySrc[g].push(x)});var h='';var groups=Object.keys(bySrc);document.getElementById('edStat').innerHTML='共 <b>'+groups.length+'</b> 条链 · 活跃 '+d.stats.active+' 项 / '+fmtMB(d.stats.bytes)+' · 已剔除 '+d.stats.dismissed+' · 账本事件 '+d.stats.events+' 条';groups.sort().forEach(function(sv){var rows=bySrc[sv];h+='<div style="margin-top:12px;border-top:1px solid var(--line);padding-top:8px"><b style="font-size:12px">'+esc(sv)+'</b>';rows.forEach(function(x){var isSrc=x.kind==='source';h+='<div class=edrow><div class=edcol>';h+='<div class=nm>'+(isSrc?'源登记':esc(x.uid))+'<span class="edbadge'+(x.status==='dismissed'?' dis':'')+'">'+(x.status==='dismissed'?'已剔除':(isSrc?'源':'产物·'+esc(x.kind)))+'</span></div>';h+='<div class=sub>'+(isSrc?'从卡片墙加入':'kind='+esc(x.kind)+(x.note?' · '+esc(x.note):''))+' · '+fmtMB(x.size)+' · '+esc(String(x.created||'').slice(0,16))+(x.path?' · '+esc(x.path):'')+'</div>';h+='<div class=row style="margin-top:4px">';if(isSrc){h+='<button class="btn" onclick="edStrip(\''+esc(x.src_var)+'\')">🔇 剥离音频→新包</button>';}else{h+='<button class="btn" onclick="edReveal(\''+esc(x.uid)+'\')">📂 打开文件夹</button><button class="btn" onclick="jump(\''+esc(x.uid)+'\')">卡片墙查看</button>';}h+=x.status==='dismissed'?('<button class="btn" onclick="edSet(\''+esc(x.uid)+'\',\'restore\')">恢复</button>'):('<button class="btn" onclick="edSet(\''+esc(x.uid)+'\',\'dismiss\')">剔除</button>');h+='</div></div>'});h+='</div>'});document.getElementById('edList').innerHTML=h||'<div class=note>台账为空。去卡片墙勾选场景 → 「📦 加入 Edited 台」开始。</div>'}
+function edStrip(sv){var sp=edScenePath(sv);if(!sp){toast('缺场景路径,请重新从卡片墙加入','warn');return}fetch('/api/audio/strip_preview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({var:sv,path:sp})}).then(function(r){return r.json()}).then(function(d){if(!d.ok){toast('预览失败:'+(d.msg||d.error||''),'warn');return}if(!d.clips){toast('该场景没有可剥离的音频','warn');return}toast('发现 '+d.clips+' 个音频引用 ≈ '+fmtMB(d.bytes)+',开始剥离…','ok');return fetch('/api/audio/strip',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({var:sv,path:sp})}).then(function(rr){return rr.json()})}).then(function(x){if(!x)return;if(x.ok){toast('无音频版已生成: '+x.uid,'ok');loadEdited()}else{toast('剥离失败: '+(x.msg||''),'warn')}}).catch(function(e){toast('剥离异常 '+e.message,'warn')})}
+function edSet(uid,act){fetch('/api/edited/status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uid:uid,action:act})}).then(function(r){return r.json()}).then(function(d){toast(d.ok?(act==='dismiss'?'已剔除(文件未动)':'已恢复'):'操作失败','ok');loadEdited()})}
+function edReveal(uid){fetch('/api/edited/reveal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uid:uid})}).then(function(r){return r.json()}).then(function(d){if(!d.ok)toast(d.msg||'无法打开','warn')})}
+function esc(s){return String(s==null?'':s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
+function tab(i){for(var k=0;k<9;k++){document.getElementById('s'+k).classList.toggle('hide',k!==i);document.getElementById('t'+k).classList.toggle('active',k===i)}var dp=document.getElementById('detail'),em=document.getElementById('detEmpty');if(i!==0){dp.style.display='none';em.style.display='flex'}if(i===1)loadClassify();if(i===2){loadWl();loadMissing()}if(i===5){loadFilter();loadQuar()}if(i===6&&(document.getElementById('cpkg').value||'').trim())loadConfirm();if(i===7)loadAudios();if(i===8)loadEdited();if(i===0)setBrowseMode(browseMode)}
+function loadStat(){fetch('/api/stats').then(function(r){return r.json()}).then(function(d){document.getElementById('stat').innerHTML='<div><b>'+d.cards+'</b><span>张场景卡</span></div><div><b>'+d.cardVars+'</b><span>个含场景的包</span></div><div><b>'+d.vars+'</b><span>个 var 包</span></div><div><b>'+d.deps+'</b><span>条包依赖关系</span></div>';document.getElementById('hstat').textContent=d.cards+' 张场景卡 · '+d.vars+' 个包'});fetch('/api/root').then(function(r){return r.json()}).then(function(d){document.getElementById('tbsub').textContent=d.root+' · varManager.db · 本地离线'})}
+function load(){var qi=document.getElementById('q');if(qi)kw=qi.value.trim();if(browseMode!=='scenes'){loadAssets();return}var _s=++_seq;var u='/api/scenes?page='+page+'&size='+size+(kw?'&q='+encodeURIComponent(kw):'');fetch(u).then(function(r){return r.json()}).then(function(d){if(_s!==_seq)return;cards=d.cards||[];total=d.total||0;render()})}
+function render(){
+var g=document.getElementById('grid');g.style.display='';var _ag=document.getElementById('agrid');if(_ag)_ag.style.display='none';g.innerHTML='';
+document.getElementById('cnt').textContent='本页 '+cards.length+' 张 · 共 '+total+' 张';
+document.getElementById('pg').textContent='第 '+page+' / '+Math.max(1,Math.ceil(total/size))+' 页';
+document.getElementById('prev').disabled=page<=1;document.getElementById('next').disabled=page*size>=total;
+cards.forEach(function(c,ix){var key=c.var+'|'+c.path;var d=document.createElement('div');d.className='card'+(cur&&cur.var===c.var&&cur.path===c.path?' sel':'')+(window._picked&&window._picked[key]?' picked':'');
+d.setAttribute('data-idx',ix);
+var img=c.thumb?'<img src="'+c.thumb+'">':'<div class=noimg>无预览图</div>';
+var badge='<div class=cbadge onclick="event.stopPropagation();togglePick(\''+esc(key)+'\',this)"><input type=checkbox'+(window._picked&&window._picked[key]?' checked':'')+'></div>';
+d.innerHTML=badge+img+'<div class=body><div class=nm title="'+esc(c.var)+'">'+esc(c.var)+'</div><div class=meta>'+esc(c.path.split('/').pop())+'</div></div>';
+d.onclick=function(){curIdx=ix;openCard(c)};g.appendChild(d)});
+document.querySelectorAll('.card.hl').forEach(function(e){e.classList.remove('hl')});
+(window._hl||[]).forEach(function(v){Array.prototype.forEach.call(document.querySelectorAll('.card'),function(e){if(e.querySelector('.nm')&&e.querySelector('.nm').textContent===v)e.classList.add('hl')})})
+}
+function clearHl(){window._hl=[];var b=document.getElementById('refbar');if(b){b.style.display='none';b.innerHTML=''}render()}
+function go(d){var _t=(browseMode==='scenes')?total:assetTotal;var mx=Math.max(1,Math.ceil(_t/size));page=Math.min(mx,Math.max(1,page+d));load();document.querySelector('.grid-wrap').scrollTop=0}
+function openCard(c){cur=c;render();var det=document.getElementById('detail');det.style.display='block';document.getElementById('detEmpty').style.display='none';det.innerHTML='<div class="det-file">'+esc(c.path)+'</div><div class="det-ttl">'+esc(c.var)+'</div><div id=plist>解包中...</div><div class=refbar id=refbar></div>';fetch('/api/detail?var='+encodeURIComponent(c.var)+'&path='+encodeURIComponent(c.path)).then(function(r){return r.json()}).then(function(d){window._curPersons=(d&&d.persons)||[];curIdx=0;renderDetail(d)}).catch(function(){document.getElementById('plist').textContent='解包失败'})}
+function renderDetail(d){var pl=document.getElementById('plist');if(!pl)return;
+if(!d||d.error){pl.innerHTML='<div class=note>无法从 var 包读取场景 json，换一张试试。</div>';return}
+pl.innerHTML='<div class=note>原子 '+d.atoms+' 个 · Person '+d.persons.length+' 个 · 依赖来自场景 json 的 clothing / hair / morphs</div>';
+(d.persons||[]).forEach(function(p,ix){var el=document.createElement('div');el.className='person'+(ix===curIdx?' sel':'');el.setAttribute('data-pi',ix);el.onclick=function(){curIdx=ix;document.querySelectorAll('.person').forEach(function(x){x.classList.toggle('sel',x===el)})};el.title='点击选中这个角色,再点下方的提取角色';
+var tags='<b>'+esc(p.id||'Person')+'</b> <span class=tag>角色 '+esc(p.character||'?')+'</span> <span class=tag>'+(String(p.on)==='true'?'启用':'关闭')+'</span>';
+var deps='<div class=pkgline><b>依赖（点包名反查场景卡）：</b><br>';
+['clothing','hair','morphs'].forEach(function(k){(p.deps[k]||[]).forEach(function(v){
+var m=String(v).match(/^([^:]+):\/(.+)$/),pkg=m?m[1]:null;
+var w=f=>wl.indexOf(f)>=0?' <span class=tag>已忽略</span>':'';
+deps+='['+k+'] '+(pkg?'<span class=pkg onclick="hl(\''+esc(pkg)+'\')">'+esc(pkg)+'</span>'+w(pkg):'<span>'+esc(v)+'</span>')+' · '+esc(m?m[2]:'')+'<br>'})});
+deps+='</div>';el.innerHTML=tags+deps;pl.appendChild(el)})
+var allPkgs=[];(d.persons||[]).forEach(function(p){['clothing','hair','morphs'].forEach(function(k){(p.deps[k]||[]).forEach(function(v){var m=String(v).match(/^([^:]+):\/(.+)$/);if(m&&m[1]&&allPkgs.indexOf(m[1])<0)allPkgs.push(m[1])})})});
+var ops=document.createElement('div');ops.className='ops';ops.id='ops';ops.setAttribute('data-var',esc(d.var||''));ops.setAttribute('data-path',esc(d.path||''));ops.setAttribute('data-pkgs',esc(allPkgs.join('|')));
+ops.innerHTML='<h4>场景操作 · 制作新包</h4>'+
+'<div class=optip>结果放进游戏 AddonPackages：原包不动，SELF 引用自动改写、依赖自动补齐。</div>'+
+'<div class=opstep><div class=optip>① 新包名（留空自动命名）</div>'+
+'<input id=packIn placeholder="新包名（留空自动命名）">'+
+'<div class=row><label style="font-size:11px"><input type=checkbox id=packWriteBack> 写回游戏目录（同名旧包自动备份）</label></div></div>'+
+'<div class=opstep><div class=optip>② 换角色来源（用于「换角色并生成新包」）</div>'+
+'<div class=row><select id=packSrc onchange="onPackSrc()"><option value=default>出厂默认角色</option><option value=look>角色卡墙选中的外观</option><option value=file>自定义 .vap 文件</option></select></div>'+
+'<div class=row id=packLookRow style="display:none"><select id=packLookPkg></select><select id=packLookPreset></select></div>'+
+'<div class=row id=packFileRow style="display:none"><input id=packVapFile placeholder="vap 文件绝对路径"></div></div>'+
+'<div class=opmain>'+
+'<button class="btn primary" onclick="opPack(1)">🔄 换角色并生成新包</button>'+
+'<button class="btn" onclick="opPack(3)">💾 导出当前角色 .vap</button>'+
+'<button class="btn" onclick="installAppearance()">🎯 装进游戏预设</button>'+
+'</div>'+
+'<div class=optip>换角色=用上方来源覆盖选中 Person；导出角色=存成 .vap 供别的场景用；装进游戏=游戏内 Person→Load→Appearance 直接可选。</div>'+
+'<button class=opmore-btn onclick="toggleOpMore()">▾ 更多操作（跨场景换角色 / 改名 / 提取 / 清理 / 删除 / 日志）</button>'+
+'<div class=opmore-body id=opMoreBody>'+
+'<div class=opstep><div class=optip>跨场景换角色：把当前角色的外观套到另一个场景</div>'+
+'<div class=row><button class=btn onclick="useCharacter()">跨场景换角色 → 新包</button></div></div>'+
+'<div class=opstep><div class=optip>改名 / 提取 → 新包</div>'+
+'<div class=row><button class=btn onclick="opPack(0)">改名另存为新包</button><button class=btn onclick="opPack(2)">提取选中角色 → 新包</button></div></div>'+
+'<div class=opstep><div class=optip>只导出 json 到 exports（不进游戏）</div>'+
+'<div class=row><button class=btn onclick="opExport(0)">换默认角色</button><button class=btn onclick="opExport(1)">导出原样副本</button></div>'+
+'<div class=optip>按依赖包清理=从新场景移除勾选包的所有引用：</div>'+
+'<div id=pkgpick style="max-height:120px;overflow:auto;font-size:11px;line-height:1.7;color:var(--txt2)">'+allPkgs.map(function(p,i){return '<label style="display:block"><input type=checkbox class=pkchk value="'+esc(p)+'"> '+esc(p)+'</label>'}).join('')+'</div>'+
+'<div class=row><button class=btn onclick="opExport(2)">按勾选包清理导出</button></div></div>'+
+'<div class=opstep><div class=optip>重命名 / 提取 / 删除</div>'+
+'<input id=renIn placeholder="新场景名（导出到 exports）">'+
+'<div class=row><button class=btn onclick="opRename()">重命名另存</button><button class=btn onclick="opExtract()">提取角色</button></div>'+
+'<div class=row><button class="btn btnp" onclick="opDelete()">标记删除此场景</button></div>'+
+'<div class=optip>删除=记录意图，不动原包。真正移除请用「内容治理」的隔离区。</div></div>'+
+'</div>'+
+'<div id=opResult class=ok-box style="display:none"></div>'+
+'<div class=row><button class=btn onclick="showOpLog()">查看操作日志 / 回滚线索</button></div>'+
+'<div id=opLogBox class=note style="display:none;max-height:200px;overflow:auto"></div>';
+pl.insertBefore(ops, pl.firstChild);if(chosenLook){var se=document.getElementById('packSrc');if(se){se.value='look';onPackSrc();var pk=document.getElementById('packLookPkg');if(pk){pk.value=chosenLook;loadLookPresets()}}}}
+function showOpLog(){var b=document.getElementById('opLogBox');if(!b)return;if(b.style.display==='block'){b.style.display='none';return}b.style.display='block';b.textContent='读取中...';fetch('/api/oplog').then(function(r){return r.json()}).then(function(d){var rs=d.records||[];if(!rs.length){b.textContent='暂无操作记录';return}b.innerHTML='<b>最近 '+rs.length+' 条操作（新→旧；导出路径可用于回滚/复原）：</b><br>'+rs.map(function(x){return '<div style="border-bottom:1px solid var(--line);padding:2px 0">'+esc(x.at)+' · '+esc(x.action)+' · '+esc(x.detail)+(x.exported?'<br><code>'+esc(x.exported)+'</code>':'')+'</div>'}).join('')}).catch(function(e){b.textContent='读取失败: '+e.message})}
+function toggleOpMore(){var b=document.getElementById('opMoreBody');if(b)b.classList.toggle('open')}
+function opCtx(){var o=document.getElementById('ops');return o?{v:o.getAttribute('data-var'),p:o.getAttribute('data-path'),pkgs:(o.getAttribute('data-pkgs')||'').split('|').filter(Boolean)}:null}
+function toast(t,kind){var el=document.getElementById('toast');if(!el){el=document.createElement('div');el.id='toast';document.body.appendChild(el)}el.textContent=t;el.className='show'+(kind?' '+kind:'');clearTimeout(window._tt);window._tt=setTimeout(function(){el.className=''},2600)}
+function opMsg(txt){var r=document.getElementById('opResult');if(r){r.style.display='block';r.textContent=txt}}
+function opExport(mode){var c=opCtx();if(!c){toast("请先点开一张场景卡",'warn');return}
+var body={var:c.v,path:c.p,remove:[]};
+if(mode===0){['clothing','hair','morphs'].forEach(function(k){(window._curPersons||[]).forEach(function(p){(p.deps[k]||[]).forEach(function(v){var m=String(v).match(/^([^:]+):\/(.+)$/);if(m)body.remove.push(m[1])})})})}
+if(mode===2){document.querySelectorAll('.pkchk:checked').forEach(function(e){body.remove.push(e.value)})}
+body.remove=body.remove.filter(function(x,i,a){return a.indexOf(x)===i});
+fetch('/api/export',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(d){opMsg(d.ok?('已导出: '+d.exported+'（移除 '+d.removedRefs+' 处引用）'):('失败: '+(d.error||'未知')))}).catch(function(e){opMsg('失败: '+e.message)})}
+function opRename(){var c=opCtx();if(!c){toast("请先点开一张场景卡",'warn');return}var n=document.getElementById('renIn').value.trim();if(!n){toast("请输入新名字",'warn');return}
+fetch('/api/scene/rename',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({var:c.v,path:c.p,name:n})}).then(function(r){return r.json()}).then(function(d){opMsg(d.ok?('已另存: '+d.exported):('失败: '+(d.error||'未知')))}).catch(function(e){opMsg('失败: '+e.message)})}
+function opExtract(){var c=opCtx();if(!c){toast("请先点开一张场景卡",'warn');return}
+fetch('/api/scene/extract',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({var:c.v,path:c.p,idx:curIdx})}).then(function(r){return r.json()}).then(function(d){opMsg(d.ok?('已提取角色 '+d.person+' → '+d.saved):('失败: '+(d.error||'未知')))}).catch(function(e){opMsg('失败: '+e.message)})}
+
+
+
+
+
+
+
+
+
+
+function opPack(kind){var c=opCtx();if(!c){toast("请先点开一张场景卡",'warn');return}
+var inp=document.getElementById('packIn'),nm=((inp&&inp.value)||'').trim();
+var base=String(c.p||'scene').split('/').pop().replace(/\.json$/i,'');
+if(!nm){var d=new Date();nm=base+(kind===1?'_换角色':kind===2?'_单角色':kind===3?'_角色vap':'_副本')+'_'+(d.getMonth()+1)+''+d.getDate()+'_'+d.getHours()+''+d.getMinutes()}
+var body={var:c.v,path:c.p,name:nm,writeBack:!!(document.getElementById('packWriteBack')||{}).checked};
+var url='/api/pack/copy';
+if(kind===1){url='/api/pack/replace';body.idx=curIdx;var s=(document.getElementById('packSrc')||{}).value||'default';body.source=s==='look'?'vap':'default';
+ if(s==='look'){var pk=(document.getElementById('packLookPkg')||{}).value,en=(document.getElementById('packLookPreset')||{}).value;if(!pk||!en){toast('请先在角色卡墙选一个外观包并选预设','warn');return}body.vapPkg=pk;body.vapEntry=en}
+ else if(s==='file'){var f=(document.getElementById('packVapFile')||{}).value.trim();if(!f){toast('请填写 vap 文件路径','warn');return}body.source='vap';body.vap=f}}
+if(kind===2){url='/api/pack/extract';body.idx=curIdx}
+if(kind===3){url='/api/pack/vap';body.idx=curIdx;if(!nm.toLowerCase().endsWith('.vap'))body.name=nm+'.vap'}
+opMsg('正在生成 '+nm+' ...（大包要几十秒）');
+fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(d){opMsg(d.ok?(d.vap?('已导出角色 '+d.name+'（外观 '+String(d.character||'?')+'，依赖 '+d.deps+'，SELF 改写 '+d.selfFixed+'）\n'+d.vap):('已生成新包 '+d.uid+'（依赖 '+d.deps+' 个，改写 SELF '+d.selfFixed+' 处）'+(d.backup?'\n旧包已备份: '+d.backup:'')+'\n'+d.path)):('失败: '+(d.error||'未知')))}).catch(function(e){opMsg('失败: '+e.message)})}
+function installAppearance(){if(!cur||!cur.var||!cur.path){opMsg('请先选中一个场景');return}var name=prompt('预设名字（游戏内Appearance显示名）','角色名');if(name===null)return;fetch('/api/scene/install_appearance',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({var:cur.var,path:cur.path,idx:curIdx||0,name:name||undefined})}).then(function(r){return r.json()}).then(function(d){opMsg(d.ok?('✓ 已装进游戏 Appearance: '+d.vap+'（游戏里 Person→Load→Appearance 选择）'):('✗ '+d.msg))}).catch(function(e){opMsg('✗ '+e.message)})}
+function useCharacter(){if(!cur||!cur.var||!cur.path){opMsg('请先选中一个场景');return}var tv=prompt('目标场景包 uid（要被换角色的目标场景，不是当前这张角色卡）','');if(tv===null)return;var tp=prompt('目标场景内路径（要被换角色的目标场景，不是当前这张角色卡）','');if(tp===null)return;var si=prompt('目标 Person 序号','0');if(si===null)return;var name=prompt('预设名字（可选，留空自动命名）','角色名');if(name===null)return;var ti=parseInt(si,10);if(isNaN(ti))ti=0;fetch('/api/scene/use_character',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({srcVar:cur.var,srcPath:cur.path,srcIdx:curIdx||0,targetVar:tv,targetPath:tp,targetIdx:ti,name:name||undefined})}).then(function(r){return r.json()}).then(function(d){opMsg(d.ok?('✓ 新包已生成: '+d.path+' 依赖: '+(d.deps||[]).join(', ')):('✗ '+d.msg))}).catch(function(e){opMsg('✗ '+e.message)})}
+function onPackSrc(){var se=document.getElementById('packSrc');if(!se)return;var s=se.value;var lr=document.getElementById('packLookRow'),fr=document.getElementById('packFileRow');if(lr)lr.style.display=s==='look'?'':'none';if(fr)fr.style.display=s==='file'?'':'none';
+ if(s==='look'){var pk=document.getElementById('packLookPkg'),en=document.getElementById('packLookPreset');if(pk&&!pk.options.length){fetch('/api/all_assets?cat=looks&size=500').then(function(r){return r.json()}).then(function(d){pk.innerHTML=(d.items||[]).map(function(x){return '<option value="'+esc(x.uid)+'">'+esc(x.uid)+'</option>'}).join('');if(pk.options.length){en.onchange=loadLookPresets;if(chosenLook)pk.value=chosenLook;loadLookPresets()}})}}}
+function loadLookPresets(){var pk=document.getElementById('packLookPkg'),en=document.getElementById('packLookPreset');if(!pk||!en||!pk.value)return;en.innerHTML='<option>读取中...</option>';fetch('/api/vap/presets',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pkg:pk.value})}).then(function(r){return r.json()}).then(function(d){en.innerHTML=(d.presets||[]).map(function(x){return '<option value="'+esc(x.entry)+'">'+esc(x.name)+'</option>'}).join('')||'<option value="">无预设</option>'})}
+function opDelete(){var c=opCtx();if(!c){toast("请先点开一张场景卡",'warn');return}if(!confirm('标记删除 '+c.v+' ? 仅记录意图,不动原包。'))return;
+fetch('/api/scene/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({var:c.v,path:c.p})}).then(function(r){return r.json()}).then(function(d){opMsg(d.ok?('已标记删除: '+c.v+'（共 '+d.marked+' 条）'):('失败: '+(d.error||'未知')))}).catch(function(e){opMsg('失败: '+e.message)})}
+function hl(pkg){var bar=document.getElementById('refbar');bar.style.display='block';bar.innerHTML='反查 <b>'+esc(pkg)+'</b> ...';
+fetch('/api/backref?pkg='+encodeURIComponent(pkg)).then(function(r){return r.json()}).then(function(d){
+window._hl=(d.hits||[]).map(function(h){return h.var});render();
+var s='<b>'+esc(pkg)+'</b> 被 <b>'+(d.hitVars||0)+'</b> 个包依赖，其中 <b>'+d.hits.length+'</b> 个含场景卡（橙色高亮）：<br>';
+(d.hits||[]).forEach(function(h){s+='<span class=hit onclick="jump(\''+esc(h.var)+'\')">'+esc(h.var)+'</span> '});bar.innerHTML=s})}
+function jump(v){kw=v;document.getElementById('q').value=v;page=1;load();document.querySelector('.grid-wrap').scrollTop=0}
+function loadConfirmFrom(){var v=(document.getElementById('cpkg').value||'').trim();if(!v){document.getElementById('cmsg').textContent='先输入包名';return}loadConfirm(v)}
+function loadConfirm(v){v=v||(document.getElementById('cpkg').value||'').trim();if(!v){document.getElementById('cmsg').textContent='先输入包名';return}
+document.getElementById('cmsg').textContent='读取中…';document.getElementById('cmeta').innerHTML='';document.getElementById('cscene').innerHTML='';document.getElementById('ccats').innerHTML='';
+fetch('/api/pkg_assets?var='+encodeURIComponent(v)).then(function(r){return r.json()}).then(renderConfirm).catch(function(e){document.getElementById('cmsg').textContent='读取失败: '+e.message})}
+function renderConfirm(d){var m=d.meta||{},v=d.var||'';
+document.getElementById('cmsg').textContent=d.ok?'已载入':'读取失败: '+(d.error||'');
+document.getElementById('cmeta').innerHTML='<div class=big>'+esc(v)+'</div><div class=row><span class=tag>'+esc(m.typeText||'')+'</span><span class=tag>作者 '+esc(m.creator||'?')+'</span><span class=tag>'+esc(m.sizeText||'')+'</span><span class=tag>依赖 '+(m.depCount||0)+' 个</span><span class=tag>被 '+(m.refScenes||0)+' 个包引用</span><span class=tag>文件 '+(m.fileCount||0)+' 个</span>'+(m.quarantined?'<span class=tag>已在隔离区</span>':'')+'</div>';
+var sc=(m.scenes||[]);
+document.getElementById('cscene').innerHTML=sc.length?('<h2 style="font-family:var(--fs-title);font-size:14px;margin:14px 0 8px">包内场景卡 '+sc.length+' 张</h2><div class=prevwrap>'+sc.map(function(s){return '<figure class=prevfig><img src="'+s.thumb+'" loading=lazy onerror="this.style.opacity=.15"><figcaption>'+esc(s.name)+'</figcaption></figure>'}).join('')+'</div>'):'';
+var cats=d.cats||[];
+document.getElementById('ccats').innerHTML=cats.map(function(c){
+ if(!c.count)return '';
+ return '<h2 style="font-family:var(--fs-title);font-size:14px;margin:14px 0 8px">'+esc(c.label)+' · '+c.count+' 张</h2><div class=prevwrap>'+c.pics.map(function(p){return '<figure class=prevfig><img src="/api/asset_thumb?cat='+encodeURIComponent(c.cat)+'&var='+encodeURIComponent(v)+'&pic='+encodeURIComponent(p.file)+'" loading=lazy onerror="this.style.opacity=.15"><figcaption>'+esc(p.name)+'</figcaption></figure>'}).join('')+'</div>'}).join('')}
+function confirmQuar(){var ack=document.getElementById('cfAck');if(!ack||!ack.checked){document.getElementById('cqmsg').textContent='请先勾选确认';return}
+var v=(document.getElementById('cpkg').value||'').trim();if(!v)return;if(!confirm('把 '+v+' 移入隔离区？包会离开游戏目录，可随时还原。'))return;
+fetch('/api/quarantine/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pkgs:[v]})}).then(function(r){return r.json()}).then(function(d){document.getElementById('cqmsg').textContent=(d.moved&&d.moved.length)?('已移入隔离区: '+d.moved.join(',')):('失败: '+JSON.stringify(d.failed||d))}).catch(function(e){document.getElementById('cqmsg').textContent='失败: '+e.message})}
+function loadClassify(){fetch('/api/classify').then(function(r){return r.json()}).then(function(d){document.getElementById('clsl').innerHTML='<div class=big>直接安装 '+d.directCount+' 个 · 被依赖带入 '+d.indirectCount+' 个</div><div class=note>被依赖带入样本：<br>'+d.indirect.slice(0,100).map(esc).join('<br>')+'</div>'})}
+function loadWl(){fetch('/api/whitelist').then(function(r){return r.json()}).then(function(d){wl=d.ignore||[];document.getElementById('wllist').innerHTML=wl.map(function(x){return '<span class=tagx onclick="rmWl(\''+esc(x)+'\')">'+esc(x)+' ✖</span>'}).join('')})}
+function addWl(){var v=document.getElementById('wadd').value.trim();if(!v)return;wl.push(v);saveWlBack();document.getElementById('wadd').value=''}
+function rmWl(v){wl=wl.filter(function(x){return x!==v});saveWlBack()}
+function saveWlBack(){fetch('/api/whitelist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ignore:wl})}).then(function(r){return r.json()}).then(function(){loadWl()})}
+function loadMissing(){document.getElementById('msgt').textContent='扫描中...';fetch('/api/missing').then(function(r){return r.json()}).then(function(d){document.getElementById('msgt').textContent='跳过白名单 '+d.wlCount+' 项，疑似缺失 '+d.missingCount+' 项（只提示不下载）';document.getElementById('miss').innerHTML='<div class=warn>仅列出被引用但本地无此包的可疑项，按引用次数排序。红色≠真缺，按页面顶部说明判断。</div><table><thead><tr><th>依赖包</th><th>被引用次数</th></tr></thead><tbody>'+d.missing.slice(0,200).map(function(x){return '<tr><td>'+esc(x.dep)+'</td><td>'+x.refs+'</td></tr>'}).join('')+'</tbody></table>'})}
+function previewUninstall(){var p=document.getElementById('upkg').value.trim();if(!p)return;document.getElementById('ures').innerHTML='查询中...';fetch('/api/uninstall_preview?pkg='+encodeURIComponent(p)).then(function(r){return r.json()}).then(function(d){document.getElementById('ures').innerHTML='<div class=big>'+esc(d.pkg)+'</div><div class=warn>被 <b>'+d.userCount+'</b> 个包引用，其中 <b>'+d.sceneUserCount+'</b> 个含场景卡。删它会影响这些包，请谨慎。</div><div class=note>'+d.users.slice(0,100).map(esc).join('<br>')+'</div>'})}
+function addHide(){var p=document.getElementById('hpkg').value.trim(),f=document.getElementById('hfile').value.trim(),k=document.getElementById('hkind').value;if(!p||!f)return;hidePlan.push({pkg:p,file:f,hide:k==='hide'?1:0,fav:k==='fav'?1:0});renderHide();document.getElementById('hpkg').value='';document.getElementById('hfile').value=''}
+function renderHide(){document.getElementById('hlist').innerHTML=hidePlan.map(function(x,i){return '<span class=tagx onclick="hidePlan.splice('+i+',1);renderHide()">'+esc(x.pkg)+' → '+esc(x.file)+' ✖</span>'}).join('')}
+function saveHide(){fetch('/api/hide_fav',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({plan:hidePlan})}).then(function(r){return r.json()}).then(function(d){document.getElementById('hmsg').textContent='已保存 '+d.saved;document.getElementById('hjson').value=JSON.stringify(d.lines,null,2)})}
+function loadFilter(){var q=document.getElementById('fq').value.trim(),c=document.getElementById('fcat').value;document.getElementById('fcnt').textContent='筛选中...';fetch('/api/filter?q='+encodeURIComponent(q)+'&cat='+c).then(function(r){return r.json()}).then(function(d){fitems=d.items||[];document.getElementById('fcnt').textContent='共 '+d.total+' 个（最多显示 '+fitems.length+'）';document.getElementById('ftbody').innerHTML=fitems.map(function(x,i){return '<tr'+(x.inQuar?' class=q':'')+'><td><input type=checkbox class=fck data-i='+i+' '+(x.inQuar?'disabled':'')+'></td><td>'+esc(x.pkg)+'</td><td>'+esc(x.creator)+'</td><td>'+(x.type==='indirect'?'依赖带入':'直接')+'</td><td>'+x.sceneCount+'</td><td>'+x.dependedBy+'</td><td>'+x.size.toFixed(1)+'</td></tr>'}).join('')})}
+function moveToQuar(){var idx=[].slice.call(document.querySelectorAll('.fck:checked')).map(function(e){return +e.dataset.i});if(!idx.length){toast('先勾选要隔离的包','warn');return}var pkgs=idx.map(function(i){return fitems[i].pkg});if(!confirm('移入隔离区 '+pkgs.length+' 个包？（可撤销）'))return;fetch('/api/quarantine/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pkgs:pkgs})}).then(function(r){return r.json()}).then(function(d){toast('已移入 '+d.moved.length+' 个'+(d.failed.length?'，失败 '+d.failed.length+' 个':''),'ok');loadFilter();loadQuar()})}
+function loadQuar(){fetch('/api/quarantine').then(function(r){return r.json()}).then(function(d){qitems=d.items||[];document.getElementById('qcnt').textContent='隔离区 '+d.count+' 个 · '+(d.totalBytes/1048576).toFixed(0)+' MB';var gs=d.groups||[{cat:'other',label:'全部',items:qitems}];var box=document.getElementById('qgroups');if(!box){box=document.createElement('div');box.id='qgroups';var tw=document.getElementById('qtbody').closest('.tblwrap');tw.parentNode.insertBefore(box,tw.nextSibling)}var h='';gs.forEach(function(g){h+='<div style="margin-top:10px;border:1px solid var(--line);border-radius:2px;padding:8px">';h+='<div class=row><b>'+esc(g.label)+'</b> <span class=tag>'+g.items.length+' 个 · '+(g.bytes/1048576).toFixed(1)+' MB</span> <button class=btn onclick="qGroupSel(\''+esc(g.cat)+'\',true)">全选组</button> <button class=btn onclick="qGroupRestore(\''+esc(g.cat)+'\')">↩ 整组还原</button></div>';h+='<table><thead><tr><th>选</th><th>包名</th><th>大小MB</th><th>被依赖</th><th>移入时间</th></tr></thead><tbody>';g.items.forEach(function(x){var i=qitems.indexOf(x);h+='<tr data-cat="'+esc(g.cat)+'"><td><input type=checkbox class=qck data-i='+i+'></td><td>'+esc(x.pkg)+'</td><td>'+((x.size||0)/1048576).toFixed(1)+'</td><td>'+(x.dependedBy>0?('<b style=color:#a33>'+x.dependedBy+'</b>'):'0')+'</td><td>'+esc(String(x.movedAt||'').slice(0,16))+'</td></tr>'});h+='</tbody></table></div>'});box.innerHTML=h||'<div class=note>隔离区是空的</div>';document.querySelector('#s5 table').style.display=''})}
+function qsel(){return [].slice.call(document.querySelectorAll('.qck:checked')).map(function(e){return +e.dataset.i}).map(function(i){return qitems[i].pkg})}
+function qGroupSel(cat,on){document.querySelectorAll('#qgroups tr[data-cat]').forEach(function(tr){if(tr.getAttribute('data-cat')===cat){var cb=tr.querySelector('.qck');if(cb)cb.checked=on}})}
+function qGroupRestore(cat){var ids=[];document.querySelectorAll('#qgroups tr[data-cat]').forEach(function(tr){if(tr.getAttribute('data-cat')===cat){var cb=tr.querySelector('.qck');if(cb&&cb.checked)ids.push(qitems[+cb.dataset.i].pkg)}});if(!ids.length){toast('先勾选该组的条目','warn');return}fetch('/api/quarantine/restore',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids:ids})}).then(function(r){return r.json()}).then(function(d){toast('已还原 '+d.restored.length+' 个','ok');loadQuar();loadFilter()})}
+function restoreSel(){var ids=qsel();if(!ids.length){toast('先勾选要还原的包','warn');return}fetch('/api/quarantine/restore',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids:ids})}).then(function(r){return r.json()}).then(function(d){toast('已还原 '+d.restored.length+' 个','ok');loadQuar();loadFilter()})}
+function purgeSel(){var ids=qsel();if(!ids.length){toast('先勾选要彻底删除的包','warn');return}var word=prompt('⚠️ 永久删除 '+ids.length+' 个包，不可恢复！\n确认请输入 DELETE（大写）',' ');if(word!=='DELETE'){document.getElementById('qmsg').innerHTML='<div class=warn>已取消，未删除任何东西。</div>';return}fetch('/api/quarantine/purge',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids:ids,confirm:'DELETE'})}).then(function(r){return r.json()}).then(function(d){document.getElementById('qmsg').innerHTML='<div class=danger-box>已永久删除 '+d.purged.length+' 个：'+d.purged.map(esc).join('、')+'</div>';loadQuar()})}
+var assetPage=1,assetCat='',assetQ='',assetMode='all',assetItems=[],assetTotal=0,chosenLook=null;
+function pickLook(uid){chosenLook=uid;var s=document.getElementById('lookPickMsg');if(s)s.textContent='✓ 已选中';var src=document.getElementById('packSrc');if(src){src.value='look';onPackSrc()}if(s)s.textContent='✓ 已选 '+uid+'，去场景卡换角色';}
+function setAssetMode(m){assetMode=m;document.getElementById('amAll').classList.toggle('active',m==='all');document.getElementById('amLook').classList.toggle('active',m==='looks');assetCat=(m==='looks'?'looks':'');assetPage=1;loadAssets()}
+function loadAssets(){var _s=++_seq;var u='/api/all_assets?cat='+encodeURIComponent(assetCat)+'&q='+encodeURIComponent(assetQ)+'&page='+page+'&size='+size+'&creator='+encodeURIComponent(creatorSel);fetch(u).then(function(r){return r.json()}).then(function(d){if(_s!==_seq)return;assetItems=d.items||[];assetTotal=d.total||0;window._creators=d.creators||[];renderAssets(d.cats||[])})}
+function renderAssets(cats){var sel=document.getElementById('assetCatSel');if(sel&&!sel.dataset.init){sel.innerHTML='<option value="">全部类别</option>'+cats.map(function(c){return '<option value="'+esc(c.cat)+'">'+esc(c.label)+' ('+c.count+')</option>'}).join('');sel.dataset.init=1}if(sel)sel.value=assetCat;document.getElementById('agrid').innerHTML=assetItems.map(function(x,i){return '<div class="acard" onclick="openAsset('+i+')">'+(x.thumb?'<img src="'+x.thumb+'" loading="lazy">':'<div class="anoimg">无预览</div>')+'<div class="aname">'+esc(x.uid)+'</div><div class="ameta">'+esc(x.label)+' · '+x.picCount+' 图</div></div>'}).join('')||'<div class="note">没有匹配的资产</div>';document.getElementById('cnt').textContent='本页 '+assetItems.length+' 项 · 共 '+assetTotal+' 项';document.getElementById('pg').textContent='第 '+page+' / '+Math.max(1,Math.ceil(assetTotal/size))+' 页';document.getElementById('prev').disabled=page<=1;document.getElementById('next').disabled=page*size>=assetTotal;fillCreators();var _g=document.getElementById('grid'),_a=document.getElementById('agrid');if(_g)_g.style.display='none';if(_a)_a.style.display='';document.getElementById('apg').textContent='第 '+assetPage+' / '+Math.max(1,Math.ceil(assetTotal/60))+' 页';document.getElementById('aprev').disabled=assetPage<=1;document.getElementById('anext').disabled=assetPage*60>=assetTotal}
+function assetGo(d){assetPage=Math.max(1,assetPage+d);loadAssets()}
+function openAsset(i){var x=assetItems[i];if(x.cat==='looks'){window._oaBtn='<div class=row><button class="btn primary" onclick="pickLook(\''+esc(x.uid)+'\')">✓ 用此外观换角色</button><span class=tag id=lookPickMsg>'+(chosenLook===x.uid?'✓ 已选中':'')+'</span></div>'}else{window._oaBtn=''}document.getElementById('adet').innerHTML='<div class="note">载入中…</div>';var _ad=document.getElementById('adetWrap');_ad.style.display='block';_ad.onclick=function(e){if(e.target===this)closeAsset()};fetch('/api/pkg_assets?var='+encodeURIComponent(x.uid)).then(function(r){return r.json()}).then(function(d){var m=d.meta||{},h='<h3>'+esc(x.uid)+'</h3><div class="note">作者 '+esc(m.creator||'')+' · '+esc(m.sizeText||'')+' · '+esc(m.typeText||'')+' · 依赖 '+(m.depCount||0)+' · 被引用 '+(m.refScenes||0)+'</div>';(d.cats||[]).forEach(function(c){if(!c.count)return;h+='<div class="panel"><h4>'+esc(c.label)+' ('+c.count+')</h4><div class="prevwrap">'+c.pics.map(function(p){return '<figure class="prevfig"><img src="/api/asset_thumb?cat='+c.cat+'&var='+encodeURIComponent(x.uid)+'&pic='+encodeURIComponent(p.file)+'" loading="lazy"><figcaption>'+esc(p.name)+'</figcaption></figure>'}).join('')+'</div></div>'});document.getElementById('adet').innerHTML=(window._oaBtn||'')+sceneRefsHtml(d.sceneRefs)+h})}
+function closeAsset(){document.getElementById('adetWrap').style.display='none'}
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeAsset()});
+var browseMode='scenes',creatorSel='';
+function setBrowseMode(m){browseMode=m;var btns=document.querySelectorAll('#modeBar .mopt');Array.prototype.forEach.call(btns,function(b){b.classList.toggle('active',b.getAttribute('data-m')===m)});var cs=document.getElementById('assetCatSel'),cr=document.getElementById('creatorSel'),q=document.getElementById('q');if(cs)cs.classList.toggle('hide',m!=='assets');if(cr)cr.classList.toggle('hide',m!=='creator');if(q)q.placeholder=(m==='scenes')?'搜索包名 / 场景路径（如 JXM、AjaX、Allwyn）':'搜索资产包名';if(m==='scenes'){page=1;load()}else{assetCat=(m==='looks')?'looks':'';creatorSel='';assetQ='';page=1;loadAssets()}}
+function modeEnter(){var q=document.getElementById('q');var v=q?q.value.trim():'';if(browseMode==='scenes'){load()}else{assetQ=v;page=1;loadAssets()}}
+function onAssetCat(v){assetCat=v;page=1;loadAssets()}
+function onCreator(v){creatorSel=v;assetCat='';page=1;loadAssets()}
+function fillCreators(){var sel=document.getElementById('creatorSel');if(!sel)return;var cs=window._creators||[];if(!cs.length)return;if(sel.options.length!==cs.length+1){var h='<option value="">全部作者</option>';cs.forEach(function(c){h+='<option value="'+esc(c.name)+'">'+esc(c.name)+' ('+c.count+')</option>'});sel.innerHTML=h}sel.value=creatorSel}
+function sceneRefsHtml(refs){if(!refs||!refs.length)return '<div class="srbox"><b>引用它的场景</b><div class="note">没有场景卡直接引用这个包（可能只被依赖间接带入）</div></div>';var h='<div class="srbox"><b>引用它的场景（'+refs.length+'）</b><div class="note">点场景名称或缩略图，直接跳到那张场景继续操作（换角色 / 删除角色 / 保留场景）</div><div class="srlist">';refs.forEach(function(r){var g='gotoScene(\''+esc(r.var)+'\',\''+esc(r.path)+'\')';var nm=String(r.path||'').split('/').pop().replace(/\.json$/i,'');h+='<div class="sritem"><div class="srthumb" onclick="'+g+'"><img src="'+r.thumb+'" loading="lazy"></div><a class="srname" href="javascript:;" onclick="'+g+'">'+esc(nm)+'</a><span>'+esc(r.var)+'</span></div>'});return h+'</div></div>'}
+var audioPage=1,audioSize=50,audioTotal=0;
+function loadAudios(reset){if(reset)audioPage=1;var q=document.getElementById('audioQ');var kwv=q?q.value.trim():'';var u='/api/audio/list?page='+audioPage+'&size='+audioSize+'&q='+encodeURIComponent(kwv)+(reset?'&refresh=1':'');document.getElementById('audioList').innerHTML='<div class="note">扫描中…(首次约 7 秒)</div>';fetch(u).then(function(r){return r.json()}).then(function(d){audioTotal=d.total||0;var items=d.items||[];document.getElementById('audioStat').textContent=audioTotal+' 个音频 · '+(d.totalBytes/1073741824||0).toFixed(1)+' GB';document.getElementById('audioPg').textContent='第 '+audioPage+' / '+Math.max(1,Math.ceil(audioTotal/audioSize))+' 页';var h='<table class="tbl"><thead><tr><th>大小</th><th>所属包</th><th>包内路径</th><th>试听</th></tr></thead><tbody>';items.forEach(function(x,i){h+='<tr><td class="mono">'+(x.size/1048576).toFixed(2)+' MB</td><td class="mono">'+esc(x.var)+'</td><td class="mono" style="max-width:360px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(x.name)+'</td><td><button class="btn" onclick="playAudio('+i+')">▶ 试听</button></td></tr>'});document.getElementById('audioList').innerHTML=h+'</tbody></table>';window._audioItems=items})};function audioGo(d){audioPage=Math.max(1,audioPage+d);loadAudios()};function playAudio(i){var x=(window._audioItems||[])[i];if(!x)return;var btn=event.target;btn.textContent='打开中…';fetch('/api/audio/play',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({var:x.var,name:x.name})}).then(function(r){return r.json()}).then(function(d){btn.textContent=d.ok?'✓ 已打开':'失败';toast(d.msg||'',d.ok?'ok':'err')})}
+function gotoScene(v,p){closeAsset();var q=document.getElementById('q');if(q)q.value='';kw='';page=1;assetQ='';setBrowseMode('scenes');openCard({var:v,path:p});toast('已切到场景：'+v,'ok')}
+loadStat();load();
+(function(){var ROOT=document.documentElement,BTN=document.getElementById('themeToggle'),SLIDER=document.getElementById('cardScale'),LABEL=document.getElementById('cardScaleVal'),KEY='vam-theme',SK='vam-cardscale';
+function paint(d){BTN.textContent=d?'☀ 浅色':'☾ 暗色'}
+function theme(d,s){ROOT.setAttribute('data-kks-theme',d?'dark':'light');paint(d);if(s){try{localStorage.setItem(KEY,d?'dark':'light')}catch(e){}}}
+BTN.addEventListener('click',function(){theme(ROOT.getAttribute('data-kks-theme')!=='dark',true)});
+function scale(p,s){p=Math.max(70,Math.min(140,p));document.getElementById('grid').style.setProperty('--card-scale',p/100);SLIDER.value=p;LABEL.textContent=p+'%';if(s){try{localStorage.setItem(SK,String(p))}catch(e){}}}
+SLIDER.addEventListener('input',function(){scale(parseInt(SLIDER.value,10),true)});
+var st=null,sc=null;try{st=localStorage.getItem(KEY);sc=parseInt(localStorage.getItem(SK),10)}catch(e){}
+theme(st==='dark',false);scale(isNaN(sc)?100:sc,false)})();
+</script></body></html>

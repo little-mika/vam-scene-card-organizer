@@ -1,0 +1,12 @@
+.repo.json
+config.json
+python_path.txt
+port.txt
+varManager.db*
+index.json
+server.log
+exports/
+temp/
+__pycache__/
+*.pyc
+.DS_Store
